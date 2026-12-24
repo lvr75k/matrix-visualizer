@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Matrix Visualizer: see linear algebra</title>
+    <meta name="description" content="Drag the columns of a 2×2 matrix and watch the plane transform. Explore rank, null space, column space, determinant and eigenvectors visually." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://lvr75k.github.io/matrix-visualizer/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Matrix Visualizer" />
+    <meta property="og:description" content="Drag the columns of a matrix and watch the plane transform: rank, null space, column space, determinant and eigenvectors." />
+    <meta property="og:url" content="https://lvr75k.github.io/matrix-visualizer/" />
+    <meta property="og:image" content="https://lvr75k.github.io/matrix-visualizer/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A plane transformed by a 2×2 matrix, with its unit square and column vectors" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Applies the theme before the first paint.
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('matrix-visualizer-theme'); } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Matrix Visualizer needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
