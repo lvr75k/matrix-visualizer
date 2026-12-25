@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTheme } from './components/useTheme';
 import { type Matrix, fromNumbers } from './math/matrix';
+import { PracticeMode } from './modes/practice/PracticeMode';
+import { usePractice } from './modes/practice/usePractice';
 import { RowReductionMode } from './modes/row-reduction/RowReductionMode';
 import { TransformMode } from './modes/transform/TransformMode';
 import { MODES, type Mode, type UrlState, decodeHash, encodeHash } from './state/urlHash';
@@ -8,12 +10,15 @@ import { MODES, type Mode, type UrlState, decodeHash, encodeHash } from './state
 const MODE_NAMES: Record<Mode, string> = {
   transform: 'Transform',
   'row-reduction': 'Row Reduction',
+  practice: 'Practice',
 };
+
+type MatrixMode = Exclude<Mode, 'practice'>;
 
 interface AppState {
   mode: Mode;
-  /** Each mode keeps its own matrix. */
-  matrices: Record<Mode, Matrix>;
+  /** Each mode keeps its own matrix. Practice questions are random and have none. */
+  matrices: Record<MatrixMode, Matrix>;
 }
 
 const INITIAL: AppState = {
@@ -26,14 +31,19 @@ const INITIAL: AppState = {
 
 const merge = (state: AppState, url: UrlState | null): AppState =>
   url
-    ? { mode: url.mode, matrices: url.matrix ? { ...state.matrices, [url.mode]: url.matrix } : state.matrices }
+    ? {
+        mode: url.mode,
+        matrices:
+          url.matrix && url.mode !== 'practice' ? { ...state.matrices, [url.mode]: url.matrix } : state.matrices,
+      }
     : state;
 
-const hashOf = ({ mode, matrices }: AppState) => encodeHash({ mode, matrix: matrices[mode] });
+const hashOf = ({ mode, matrices }: AppState) => encodeHash({ mode, matrix: mode === 'practice' ? null : matrices[mode] });
 
 export function App() {
   const [theme, toggleTheme] = useTheme();
   const [state, setState] = useState<AppState>(() => merge(INITIAL, decodeHash(location.hash)));
+  const practice = usePractice();
   const { mode, matrices } = state;
 
   // Debounced: browsers limit how often the address can change, and dragging updates it continuously.
@@ -57,13 +67,17 @@ export function App() {
     [],
   );
 
-  const open = (next: Mode) => {
-    if (next === mode) return;
-    const target = { mode: next, matrices };
+  const open = (target: AppState) => {
     history.replaceState(null, '', hashOf(state));
     history.pushState(null, '', hashOf(target));
     setState(target);
     scrollTo(0, 0);
+  };
+
+  /** 2×2 matrices open in Transform, all the others in Row Reduction. */
+  const visualize = (matrix: Matrix) => {
+    const target = matrix.length === 2 && matrix[0].length === 2 ? 'transform' : 'row-reduction';
+    open({ mode: target, matrices: { ...matrices, [target]: matrix } });
   };
 
   return (
@@ -72,7 +86,7 @@ export function App() {
         <h1>Matrix Visualizer</h1>
         <nav aria-label="Modes">
           {MODES.map((m) => (
-            <button key={m} type="button" aria-current={m === mode ? 'page' : undefined} onClick={() => open(m)}>
+            <button key={m} type="button" aria-current={m === mode ? 'page' : undefined} onClick={() => m !== mode && open({ mode: m, matrices })}>
               {MODE_NAMES[m]}
             </button>
           ))}
@@ -82,6 +96,7 @@ export function App() {
       <main>
         {mode === 'transform' && <TransformMode matrix={matrices.transform} onMatrixChange={setMatrix} />}
         {mode === 'row-reduction' && <RowReductionMode matrix={matrices['row-reduction']} onMatrixChange={setMatrix} />}
+        {mode === 'practice' && <PracticeMode practice={practice} onVisualize={visualize} />}
       </main>
     </>
   );

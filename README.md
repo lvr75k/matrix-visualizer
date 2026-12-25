@@ -18,6 +18,10 @@ Edit a 2×2 matrix, or drag the images of e1 and e2, and watch the plane change:
 
 Choose a matrix from 1×1 to 4×5 and reduce it to its reduced row echelon form, one row operation at a time. The changed rows and the pivots are highlighted. The result gives the rank, the pivot columns, the free variables, a basis of the column space and of the null space, and a check of the rank-nullity theorem.
 
+## Practice mode
+
+Random questions with small integers about rank, determinant, nullity, span and linear independence. Each answer gets an explained correction, and the score is kept until the page is reloaded. "Visualize" opens the matrix in Transform when it is 2×2, and in Row Reduction otherwise. For questions about vectors, these are the columns of the matrix.
+
 ## Input and links
 
 Entries can be integers, decimals or fractions such as `1/2`. The mode and the matrix are stored in the address, so a link reopens the same page.

@@ -17,6 +17,10 @@ describe('URL hash', () => {
     expect(decodeHash('#mode=row-reduction&m=1;2;3;4;5')).toBeNull();
     expect(decodeHash('#mode=transform&m=1,2,3;4,5,6')).toBeNull();
   });
+  it('keeps the Practice mode without a matrix', () => {
+    expect(encodeHash({ mode: 'practice', matrix: null })).toBe('#mode=practice');
+    expect(decodeHash('#mode=practice')).toEqual({ mode: 'practice', matrix: null });
+  });
   it('accepts percent-encoded links', () => {
     expect(decodeHash('#mode=transform&m=1%2F2%2C0%3B0%2C1')?.matrix?.[0][0]).toEqual(frac(1, 2));
   });

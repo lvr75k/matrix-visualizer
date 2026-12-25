@@ -1,7 +1,7 @@
 import { parseFraction, toFractionString } from '../math/fraction';
 import type { Matrix } from '../math/matrix';
 
-export const MODES = ['transform', 'row-reduction'] as const;
+export const MODES = ['transform', 'row-reduction', 'practice'] as const;
 export type Mode = (typeof MODES)[number];
 
 export interface UrlState {
