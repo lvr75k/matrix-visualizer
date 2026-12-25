@@ -13,6 +13,12 @@ export function explainStep({ operation, pivot }: RrefStep): string {
   }
 }
 
+/** CSS class making the cells smaller as a matrix grows. Matrices up to 5×5 keep the normal size. */
+export function densityClass(rows: number, cols: number): string {
+  const size = Math.max(rows, cols);
+  return size <= 5 ? '' : size <= 7 ? 'dense' : 'dense extra';
+}
+
 /** "1", "1 and 3", "1, 3 and 4". */
 export const joinList = (items: string[]): string =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;

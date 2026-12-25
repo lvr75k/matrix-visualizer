@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { type Fraction, parseFraction } from '../math/fraction';
 import { type Matrix, matEq } from '../math/matrix';
+import { RowLabels } from './MatrixView';
 
 interface Props {
   matrix: Matrix;
@@ -12,10 +13,33 @@ interface Props {
   label?: string;
   /** Shown after an error, to say what is still displayed. */
   errorHint: string;
+  /** Lets the matrix scroll sideways, with columns wide enough for long entries. */
+  scrollable?: boolean;
+  /** Shows R1, R2… before the rows. Needs `scrollable`. */
+  rowLabels?: boolean;
+  /** Added to the scrolling container. Needs `scrollable`. */
+  className?: string;
 }
 
+/** Longest entry that fits in a column of the normal width. */
+const SHORT_ENTRY = 5;
+
+/** Column widths set by the size of the matrix, or by the content when an entry is long. */
+const scrollableColumns = (texts: string[][]) =>
+  texts[0]
+    .map((_, j) => {
+      const longest = Math.max(...texts.map((row) => row[j].length));
+      return longest <= SHORT_ENTRY
+        ? 'minmax(var(--cell-min), var(--cell-max))'
+        : `minmax(calc(${longest}ch + 1rem), max(var(--cell-max), calc(${longest}ch + 1rem)))`;
+    })
+    .join(' ');
+
 /** Editable matrix. Only complete valid matrices are reported, so the parent keeps the last valid one. */
-export function MatrixInput({ matrix, onChange, format, columnClass, label = 'Entries of matrix A', errorHint }: Props) {
+export function MatrixInput({
+  matrix, onChange, format, columnClass, label = 'Entries of matrix A', errorHint,
+  scrollable = false, rowLabels = false, className = '',
+}: Props) {
   const errorId = useId();
   const toTexts = (m: Matrix) => m.map((row) => row.map(format));
   const [texts, setTexts] = useState(() => toTexts(matrix));
@@ -54,33 +78,46 @@ export function MatrixInput({ matrix, onChange, format, columnClass, label = 'En
     if (m && !matEq(m, matrix)) onChange(m);
   };
 
+  const grid = (
+    <div
+      className="brackets"
+      role="group"
+      aria-label={label}
+      style={{
+        gridTemplateColumns: scrollable ? scrollableColumns(texts) : `repeat(${matrix[0].length}, minmax(0, 5rem))`,
+      }}
+    >
+      {texts.map((row, i) =>
+        row.map((text, j) => (
+          <input
+            key={`${i}-${j}`}
+            type="text"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            className={columnClass?.(j)}
+            value={text}
+            aria-label={`Row ${i + 1}, column ${j + 1}`}
+            aria-invalid={!cells[i][j].ok}
+            aria-describedby={cells[i][j].ok ? undefined : errorId}
+            onChange={(e) => edit(i, j, e.target.value)}
+            onFocus={(e) => e.target.select()}
+          />
+        )),
+      )}
+    </div>
+  );
+
   return (
     <div className="matrix-input">
-      <div
-        className="brackets"
-        role="group"
-        aria-label={label}
-        style={{ gridTemplateColumns: `repeat(${matrix[0].length}, minmax(0, 5rem))` }}
-      >
-        {texts.map((row, i) =>
-          row.map((text, j) => (
-            <input
-              key={`${i}-${j}`}
-              type="text"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              className={columnClass?.(j)}
-              value={text}
-              aria-label={`Row ${i + 1}, column ${j + 1}`}
-              aria-invalid={!cells[i][j].ok}
-              aria-describedby={cells[i][j].ok ? undefined : errorId}
-              onChange={(e) => edit(i, j, e.target.value)}
-              onFocus={(e) => e.target.select()}
-            />
-          )),
-        )}
-      </div>
+      {scrollable ? (
+        <div className={`matrix-scroll ${className}`}>
+          {rowLabels && <RowLabels count={texts.length} />}
+          {grid}
+        </div>
+      ) : (
+        grid
+      )}
       <div id={errorId} className="error" aria-live="polite">
         {errors.length > 0 && (
           <>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eigen2x2 } from './eigen2x2';
 import { eigen3x3 } from './eigen3x3';
-import { ONE, frac, isOne, isZero, toNumber } from './fraction';
+import { type Fraction, ONE, ZERO, div, frac, isOne, isZero, sub, toNumber } from './fraction';
 import {
   type Matrix, type Vector, column, determinant, fromColumns, fromNumbers, identity, isZeroVector, matEq, matMul, matVec, primitive, vector,
 } from './matrix';
@@ -120,6 +120,56 @@ describe('row reduction', () => {
         }
       }
     }
+  });
+});
+
+describe('10×10 row reduction', () => {
+  const build = (entry: (i: number, j: number) => Fraction): Matrix =>
+    Array.from({ length: 10 }, (_, i) => Array.from({ length: 10 }, (__, j) => entry(i, j)));
+
+  function check(m: Matrix, expectedRank: number) {
+    const r = rref(m);
+    expect(r.rank).toBe(expectedRank);
+    expect(r.rank + r.nullity).toBe(10);
+    expectNullSpaceBasis(m, r.nullSpaceBasis, 10 - expectedRank);
+    expect(r.columnSpaceBasis).toHaveLength(expectedRank);
+    if (expectedRank > 0) expect(rank(fromColumns(r.columnSpaceBasis))).toBe(expectedRank);
+    // Replaying the written operations gives the RREF, which needs no further step.
+    expect(matEq(r.steps.reduce((a, s) => applyOperation(a, s.operation), m), r.rref)).toBe(true);
+    expect(rref(r.rref).steps).toHaveLength(0);
+    return r;
+  }
+
+  it('leaves the identity unchanged', () => {
+    const r = check(identity(10), 10);
+    expect(r.steps).toHaveLength(0);
+    expect(r.freeColumns).toEqual([]);
+  });
+  it('handles the zero matrix', () => {
+    const r = check(build(() => ZERO), 0);
+    expect(r.steps).toHaveLength(0);
+    expect(r.freeColumns).toHaveLength(10);
+  });
+  it('handles an intermediate rank', () => {
+    // Product of a 10×4 and a 4×10 matrix, each containing an identity block, so the rank is exactly 4.
+    const left = Array.from({ length: 10 }, (_, i) => Array.from({ length: 4 }, (__, j) => frac(i < 4 ? +(i === j) : ((i * 3 + j * 5) % 7) - 3)));
+    const right = Array.from({ length: 4 }, (_, i) => Array.from({ length: 10 }, (__, j) => frac(j < 4 ? +(i === j) : ((i * 4 + j * 3) % 9) - 4)));
+    const r = check(matMul(left, right), 4);
+    expect(r.pivots.map((p) => p.col)).toEqual([0, 1, 2, 3]);
+  });
+  it('stays exact with fractions', () => {
+    // The Hilbert matrix is invertible, but so close to singular that floating point fails.
+    const hilbert = build((i, j) => frac(1, i + j + 1));
+    expect(matEq(check(hilbert, 10).rref, identity(10))).toBe(true);
+    // Same matrix with its last row replaced by a combination of the first two.
+    const singular = hilbert.map((row, i) => (i < 9 ? row : row.map((_, j) => sub(div(hilbert[0][j], frac(3)), hilbert[1][j]))));
+    check(singular, 9);
+  });
+  it('takes about 100 steps on a dense matrix', () => {
+    let seed = 5;
+    const next = () => (seed = (seed * 48271) % 2147483647);
+    const r = check(build(() => frac((next() % 19) - 9, (next() % 9) + 1)), 10);
+    expect(r.steps.length).toBeGreaterThan(90);
   });
 });
 

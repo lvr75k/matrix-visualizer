@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { memo } from 'react';
 import { MatrixInput } from '../../components/MatrixInput';
 import { ColumnVector, MatrixView } from '../../components/MatrixView';
 import { ZERO, toFractionString } from '../../math/fraction';
 import type { Matrix, Vector } from '../../math/matrix';
-import { type RrefResult, rref } from '../../math/rref';
+import type { RrefResult } from '../../math/rref';
 import { MAX_COLS, MAX_ROWS } from '../../state/urlHash';
-import { joinList, subscript } from './describe';
+import { densityClass, joinList, subscript } from './describe';
 import { StepViewer } from './StepViewer';
+import { useReduction } from './useReduction';
 
 const resize = (m: Matrix, rows: number, cols: number): Matrix =>
   Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => m[i]?.[j] ?? ZERO));
@@ -26,19 +27,27 @@ function Basis({ vectors, className }: { vectors: Vector[]; className: string })
   if (vectors.length === 0) return <>Empty basis: this space is {'{0}'}</>;
   return (
     <div className="basis">
-      {vectors.map((v, i) => <ColumnVector key={i} vector={v} className={className} />)}
+      {vectors.map((v, i) => <ColumnVector key={i} vector={v} className={`${className} ${densityClass(v.length, 1)}`} keyboardScroll />)}
     </div>
   );
 }
 
-function Results({ reduction, cols }: { reduction: RrefResult; cols: number }) {
+const Results = memo(function Results({ reduction }: { reduction: RrefResult }) {
   const { rank, nullity, pivots, freeColumns } = reduction;
+  const rows = reduction.rref.length;
+  const cols = reduction.rref[0].length;
+  const density = densityClass(rows, cols);
   return (
     <section aria-labelledby="result-title">
       <h2 id="result-title">Result</h2>
       <dl className="results">
         <dt>RREF</dt>
-        <dd><MatrixView matrix={reduction.rref} pivots={pivots} label="Reduced row echelon form of A" /></dd>
+        <dd>
+          <MatrixView
+            matrix={reduction.rref} pivots={pivots} label="Reduced row echelon form of A"
+            rowLabels={density !== ''} keyboardScroll className={density}
+          />
+        </dd>
         <dt>Rank</dt>
         <dd>{rank}</dd>
         <dt>Pivot columns</dt>
@@ -63,7 +72,7 @@ function Results({ reduction, cols }: { reduction: RrefResult; cols: number }) {
       </dl>
     </section>
   );
-}
+});
 
 interface Props {
   matrix: Matrix;
@@ -73,7 +82,8 @@ interface Props {
 export function RowReductionMode({ matrix, onMatrixChange }: Props) {
   const rows = matrix.length;
   const cols = matrix[0].length;
-  const reduction = useMemo(() => rref(matrix), [matrix]);
+  const density = densityClass(rows, cols);
+  const { matrix: reduced, reduction } = useReduction(matrix);
   return (
     <div className="reduction">
       <div className="work">
@@ -86,15 +96,16 @@ export function RowReductionMode({ matrix, onMatrixChange }: Props) {
           <MatrixInput
             matrix={matrix} onChange={onMatrixChange} format={toFractionString}
             errorHint="The steps below still use the last valid matrix."
+            scrollable rowLabels={density !== ''} className={density}
           />
         </section>
         {/* The key restarts the steps whenever the matrix changes. */}
         <StepViewer
-          key={matrix.map((r) => r.map(toFractionString).join()).join(';')}
-          matrix={matrix} reduction={reduction}
+          key={reduced.map((r) => r.map(toFractionString).join()).join(';')}
+          matrix={reduced} reduction={reduction}
         />
       </div>
-      <Results reduction={reduction} cols={cols} />
+      <Results reduction={reduction} />
     </div>
   );
 }

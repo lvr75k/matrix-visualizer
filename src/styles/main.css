@@ -80,8 +80,8 @@ button {
   font: inherit;
   cursor: pointer;
 }
-button:hover:not(:disabled) { border-color: var(--ink); }
-button:disabled { opacity: 0.5; cursor: default; }
+button:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--ink); }
+button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: default; }
 button.primary, button[aria-pressed='true'] {
   background: var(--accent);
   border-color: var(--accent);
@@ -241,7 +241,7 @@ nav button[aria-current] { border-bottom-color: var(--ink); font-weight: 650; }
 .properties dd { overflow-wrap: anywhere; }
 
 /* Read-only matrices */
-.matrix-view { position: relative; display: flex; gap: 0.6rem; max-width: 100%; overflow-x: auto; padding: 2px; }
+.matrix-view { position: relative; display: flex; max-width: 100%; overflow-x: auto; padding: 2px; }
 .brackets-table {
   border-spacing: 0;
   font-family: var(--math);
@@ -260,8 +260,45 @@ nav button[aria-current] { border-bottom-color: var(--ink); font-weight: 650; }
 .brackets-table tr.changed td { background: var(--changed); }
 .large .brackets-table { font-size: 1.35rem; }
 .large .brackets-table td { height: 3rem; padding-inline: 0.5rem; }
-.row-labels { display: grid; grid-auto-rows: 1fr; align-items: center; color: var(--muted); font-size: 0.875rem; }
+.row-labels {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  grid-auto-rows: 1fr;
+  align-items: center;
+  padding: 5px 0.6rem 5px 0;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.steps .row-labels { background: var(--surface); }
+/* Covers the padding of the scrolling container, where entries would show through. */
+.matrix-view .row-labels { left: -2px; margin-left: -2px; padding-left: 2px; }
 .row-labels .changed { color: var(--ink); font-weight: 700; }
+
+/* Smaller cells for matrices above 5×5 */
+.dense .brackets-table { font-size: 1rem; }
+.dense .brackets-table td { height: 1.8rem; padding-inline: 0.25rem; }
+.dense.large .brackets-table { font-size: 1.15rem; }
+.dense.large .brackets-table td { height: 2.4rem; padding-inline: 0.35rem; }
+.extra .brackets-table { font-size: 0.95rem; }
+.extra .brackets-table td { height: 1.7rem; padding-inline: 0.15rem; }
+.extra .brackets-table td > span { min-width: 1.5rem; }
+.extra.large .brackets-table { font-size: 1rem; }
+.extra.large .brackets-table td { height: 2rem; padding-inline: 0.2rem; }
+
+/* Editable matrices that scroll sideways */
+.matrix-scroll { --cell-min: 0rem; --cell-max: 5rem; display: flex; overflow-x: auto; scroll-padding-inline: 3rem 1rem; }
+.matrix-scroll .brackets { max-width: none; font: 600 1.1rem var(--math); }
+.matrix-scroll .row-labels { gap: 0.4rem; padding-block: 0.5rem; }
+.matrix-scroll.dense { --cell-min: 2.9rem; --cell-max: 4rem; }
+.matrix-scroll.dense input { height: 2.5rem; }
+.matrix-scroll.extra { --cell-min: 2.75rem; --cell-max: 3.4rem; }
+.matrix-scroll.extra .brackets, .matrix-scroll.extra .row-labels { gap: 0.25rem; }
+.matrix-scroll.extra .brackets { font-size: 1rem; }
+.matrix-scroll.extra input { height: 2.25rem; padding-inline: 0; font-size: 1rem; }
 
 /* Row Reduction mode */
 .reduction { display: grid; gap: 2rem; padding: 1rem 1rem 2.5rem; max-width: 76rem; margin-inline: auto; }
@@ -280,14 +317,17 @@ select {
 }
 .steps { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .operation { min-height: 6.2rem; }
-.operation-text { font: 600 1.5rem/1.4 var(--math); }
+.operation-text { font: 600 1.5rem/1.4 var(--math); overflow-wrap: anywhere; }
 .legend { display: flex; gap: 1.25rem; margin: 0.75rem 0; }
 .legend i { display: inline-block; width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.2em; border-radius: 3px; }
 .key-changed { background: var(--changed); border: 1px solid var(--control); }
 .key-pivot { border: 2px solid var(--ink); }
-.step-buttons { display: flex; gap: 0.75rem; }
-.step-buttons button { flex: 1; max-width: 10rem; }
-.results { display: grid; gap: 0.25rem; font-variant-numeric: tabular-nums; }
+.step-controls { max-width: 28rem; margin-bottom: 0.75rem; }
+.step-controls input { display: block; width: 100%; height: 2.75rem; margin: 0.25rem 0 0; accent-color: var(--accent); }
+.step-buttons { display: grid; grid-template-columns: 1fr 1.4fr 1.4fr 1fr; gap: 0.5rem; }
+.step-buttons button { padding-inline: 0.25rem; }
+/* The track must not grow with a wide matrix: the matrix scrolls instead. */
+.results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-variant-numeric: tabular-nums; }
 .results dt { font-weight: 600; }
 .results dd { margin-bottom: 0.9rem; }
 .results .muted { margin-top: 0.4rem; }

@@ -9,8 +9,8 @@ export interface UrlState {
   matrix: Matrix | null;
 }
 
-export const MAX_ROWS = 4;
-export const MAX_COLS = 5;
+export const MAX_ROWS = 10;
+export const MAX_COLS = 10;
 /** Exact entries can need more digits than what is accepted in a text field. */
 const MAX_HASH_DIGITS = 40;
 

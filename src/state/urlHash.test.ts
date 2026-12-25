@@ -11,11 +11,25 @@ describe('URL hash', () => {
     expect(encodeHash(state)).toBe('#mode=transform&m=1/2,-3;123456789/1000000000,0');
     expect(decodeHash(encodeHash(state))).toEqual(state);
   });
-  it('accepts sizes up to 4×5 in Row Reduction only', () => {
-    expect(decodeHash('#mode=row-reduction&m=1,2,3;4,5,6')?.matrix).toHaveLength(2);
-    expect(decodeHash('#mode=row-reduction&m=1,2,3,4,5,6')).toBeNull();
-    expect(decodeHash('#mode=row-reduction&m=1;2;3;4;5')).toBeNull();
-    expect(decodeHash('#mode=transform&m=1,2,3;4,5,6')).toBeNull();
+  it('accepts sizes up to 10×10 in Row Reduction only', () => {
+    const link = (mode: string, rows: number, cols: number) =>
+      `#mode=${mode}&m=${Array.from({ length: rows }, () => Array(cols).fill('1/2').join(',')).join(';')}`;
+    for (const [rows, cols] of [[1, 1], [2, 3], [4, 5], [5, 4], [10, 1], [1, 10], [10, 10]]) {
+      const matrix = decodeHash(link('row-reduction', rows, cols))?.matrix;
+      expect(matrix).toHaveLength(rows);
+      expect(matrix?.[0]).toHaveLength(cols);
+    }
+    for (const [rows, cols] of [[11, 10], [10, 11], [11, 1], [1, 11]]) {
+      expect(decodeHash(link('row-reduction', rows, cols))).toBeNull();
+    }
+    for (const [rows, cols] of [[2, 3], [4, 4], [10, 10]]) {
+      expect(decodeHash(link('transform', rows, cols))).toBeNull();
+    }
+  });
+  it('round-trips a 10×10 matrix with fractions', () => {
+    const matrix = Array.from({ length: 10 }, (_, i) => Array.from({ length: 10 }, (__, j) => frac(i * 10 + j - 50, j + 1)));
+    const state = { mode: 'row-reduction' as const, matrix };
+    expect(decodeHash(encodeHash(state))).toEqual(state);
   });
   it('accepts 2×2 and 3×3 matrices in Transform', () => {
     expect(decodeHash('#mode=transform&m=1,0,0;0,1,0;0,0,1')?.matrix).toHaveLength(3);

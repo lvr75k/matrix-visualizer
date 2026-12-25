@@ -65,13 +65,19 @@ export function applyOperation(m: Matrix, op: RowOperation): Matrix {
       return m.map((row, i) => (i === op.row ? row.map((x) => mul(op.factor, x)) : row));
     case 'eliminate':
       return m.map((row, i) =>
-        i === op.row ? row.map((x, j) => sub(x, mul(op.factor, m[op.source][j]))) : row,
+        i === op.row
+          ? // Entries above or below a zero do not change: skipping them saves costly gcds on long fractions.
+            row.map((x, j) => (isZero(m[op.source][j]) ? x : sub(x, mul(op.factor, m[op.source][j]))))
+          : row,
       );
   }
 }
 
-/** Gauss-Jordan elimination, recording every row operation. */
-export function rref(original: Matrix): RrefResult {
+/**
+ * Gauss-Jordan elimination, recording every row operation.
+ * It pauses after each one, so that a caller can spread a long reduction over time.
+ */
+export function* reduceStepwise(original: Matrix): Generator<undefined, RrefResult> {
   const rows = original.length;
   const cols = original[0].length;
   const steps: RrefStep[] = [];
@@ -96,10 +102,14 @@ export function rref(original: Matrix): RrefResult {
     if (found < 0) continue;
     pivots.push({ row, col });
     if (found !== row) apply({ type: 'swap', a: row, b: found }, [row, found]);
-    if (!isOne(m[row][col])) apply({ type: 'scale', row, factor: div(ONE, m[row][col]) }, [row]);
+    if (!isOne(m[row][col])) {
+      apply({ type: 'scale', row, factor: div(ONE, m[row][col]) }, [row]);
+      yield;
+    }
     for (let i = 0; i < rows; i++) {
       if (i !== row && !isZero(m[i][col])) {
         apply({ type: 'eliminate', row: i, source: row, factor: m[i][col] }, [i]);
+        yield;
       }
     }
   }
@@ -122,6 +132,15 @@ export function rref(original: Matrix): RrefResult {
     columnSpaceBasis: pivotCols.map((j) => column(original, j)),
     nullSpaceBasis,
   };
+}
+
+/** Complete reduction in one go. */
+export function rref(original: Matrix): RrefResult {
+  const work = reduceStepwise(original);
+  for (;;) {
+    const { done, value } = work.next();
+    if (done) return value;
+  }
 }
 
 /** Inverse of a square matrix, or null when it is singular: reduces [A | I] to [I | A⁻¹]. */
