@@ -14,7 +14,13 @@ Edit a 2×2 matrix, or drag the images of e1 and e2, and watch the plane change:
 - optional layers for the column space, the null space and the eigenvectors
 - determinant, rank, nullity, invertibility, eigenvalues and inverse
 
-Entries can be integers, decimals or fractions such as `1/2`. The matrix is stored in the address, so a link reopens the same matrix.
+## Row Reduction mode
+
+Choose a matrix from 1×1 to 4×5 and reduce it to its reduced row echelon form, one row operation at a time. The changed rows and the pivots are highlighted. The result gives the rank, the pivot columns, the free variables, a basis of the column space and of the null space, and a check of the rank-nullity theorem.
+
+## Input and links
+
+Entries can be integers, decimals or fractions such as `1/2`. The mode and the matrix are stored in the address, so a link reopens the same page.
 
 ## Development
 

@@ -11,6 +11,12 @@ describe('URL hash', () => {
     expect(encodeHash(state)).toBe('#mode=transform&m=1/2,-3;123456789/1000000000,0');
     expect(decodeHash(encodeHash(state))).toEqual(state);
   });
+  it('accepts sizes up to 4×5 in Row Reduction only', () => {
+    expect(decodeHash('#mode=row-reduction&m=1,2,3;4,5,6')?.matrix).toHaveLength(2);
+    expect(decodeHash('#mode=row-reduction&m=1,2,3,4,5,6')).toBeNull();
+    expect(decodeHash('#mode=row-reduction&m=1;2;3;4;5')).toBeNull();
+    expect(decodeHash('#mode=transform&m=1,2,3;4,5,6')).toBeNull();
+  });
   it('accepts percent-encoded links', () => {
     expect(decodeHash('#mode=transform&m=1%2F2%2C0%3B0%2C1')?.matrix?.[0][0]).toEqual(frac(1, 2));
   });
