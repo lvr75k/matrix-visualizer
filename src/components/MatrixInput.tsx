@@ -8,12 +8,14 @@ interface Props {
   format: (x: Fraction) => string;
   /** CSS class for each column, used to colour the entries. */
   columnClass?: (col: number) => string;
+  /** Accessible name of the group of fields. */
+  label?: string;
   /** Shown after an error, to say what is still displayed. */
   errorHint: string;
 }
 
 /** Editable matrix. Only complete valid matrices are reported, so the parent keeps the last valid one. */
-export function MatrixInput({ matrix, onChange, format, columnClass, errorHint }: Props) {
+export function MatrixInput({ matrix, onChange, format, columnClass, label = 'Entries of matrix A', errorHint }: Props) {
   const errorId = useId();
   const toTexts = (m: Matrix) => m.map((row) => row.map(format));
   const [texts, setTexts] = useState(() => toTexts(matrix));
@@ -57,7 +59,7 @@ export function MatrixInput({ matrix, onChange, format, columnClass, errorHint }
       <div
         className="brackets"
         role="group"
-        aria-label="Entries of matrix A"
+        aria-label={label}
         style={{ gridTemplateColumns: `repeat(${matrix[0].length}, minmax(0, 5rem))` }}
       >
         {texts.map((row, i) =>

@@ -28,6 +28,9 @@ function decodeMatrix(text: string): Matrix | null {
   return matrix.every((r) => r.length === cols) ? matrix : null;
 }
 
+/** Transform draws 2×2 and 3×3 matrices. */
+const isTransformable = (m: Matrix) => m.length === m[0].length && (m.length === 2 || m.length === 3);
+
 /** Returns null when the hash does not describe a valid state. */
 export function decodeHash(hash: string): UrlState | null {
   let text: string;
@@ -42,6 +45,6 @@ export function decodeHash(hash: string): UrlState | null {
   const m = fields.get('m');
   const matrix = m ? decodeMatrix(m) : null;
   if (m && !matrix) return null;
-  if (mode === 'transform' && matrix && (matrix.length !== 2 || matrix[0].length !== 2)) return null;
+  if (mode === 'transform' && matrix && !isTransformable(matrix)) return null;
   return { mode, matrix };
 }

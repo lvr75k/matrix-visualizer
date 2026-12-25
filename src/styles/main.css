@@ -10,6 +10,7 @@
   --axis: #aab1bd;
   --e1: #b84300;
   --e2: #0b62c4;
+  --e3: #0b7285;
   --col: #17733a;
   --null: #7a3fd0;
   --eigen: #b3206f;
@@ -34,6 +35,7 @@
   --axis: #566072;
   --e1: #ff9a52;
   --e2: #6cb2ff;
+  --e3: #45d0de;
   --col: #56c97b;
   --null: #bd9bff;
   --eigen: #ff86bd;
@@ -61,6 +63,7 @@ h2 { font-size: 1rem; font-weight: 650; margin-bottom: 0.6rem; }
 
 .c-e1 { color: var(--e1); }
 .c-e2 { color: var(--e2); }
+.c-e3 { color: var(--e3); }
 .c-col { color: var(--col); }
 .c-null { color: var(--null); }
 .c-eigen { color: var(--eigen); }
@@ -152,6 +155,14 @@ nav button[aria-current] { border-bottom-color: var(--ink); font-weight: 650; }
 .eigen { stroke: var(--eigen); stroke-width: 2.5; stroke-dasharray: 9 7; fill: var(--eigen); }
 .whole { stroke: none; opacity: 0.14; }
 
+.unit-cube { fill: color-mix(in srgb, var(--square) 22%, transparent); stroke: var(--square); stroke-width: 1.5; stroke-linejoin: round; }
+.flat { stroke-width: 1.5; fill-opacity: 0.22; opacity: 1; }
+.flat.eigen { fill-opacity: 0.1; stroke-width: 2.5; }
+.ticks .axis-name { font: italic 15px var(--math); }
+.space { cursor: grab; touch-action: none; }
+.space.rotating { cursor: grabbing; }
+.space:focus-visible { outline-offset: -4px; }
+
 .arrow line { stroke: currentColor; stroke-width: 3; }
 .arrow polygon { fill: currentColor; }
 .origin { fill: var(--ink); }
@@ -217,6 +228,8 @@ nav button[aria-current] { border-bottom-color: var(--ink); font-weight: 650; }
 .matrix-input input[aria-invalid='true'] { border: 2px solid var(--error); }
 .error { color: var(--error); margin-top: 0.4rem; font-size: 0.9rem; }
 
+.size-switch { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
+.size-switch button { min-width: 4.5rem; }
 .presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
 .layers { display: grid; }
 .layers label { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.25rem 0; cursor: pointer; }

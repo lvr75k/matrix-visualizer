@@ -51,17 +51,6 @@ export function determinant(m: Matrix): Fraction {
   return det;
 }
 
-/** Inverse of a 2×2 matrix, or null when it is singular. */
-export function inverse2x2(m: Matrix): Matrix | null {
-  const det = determinant(m);
-  if (isZero(det)) return null;
-  const [[a, b], [c, d]] = m;
-  return [
-    [div(d, det), div(neg(b), det)],
-    [div(neg(c), det), div(a, det)],
-  ];
-}
-
 /** Positive multiple of `v` with coprime integer entries. */
 export function primitive(v: Vector): Vector {
   if (isZeroVector(v)) return v;

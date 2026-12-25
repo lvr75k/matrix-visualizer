@@ -17,6 +17,11 @@ describe('URL hash', () => {
     expect(decodeHash('#mode=row-reduction&m=1;2;3;4;5')).toBeNull();
     expect(decodeHash('#mode=transform&m=1,2,3;4,5,6')).toBeNull();
   });
+  it('accepts 2×2 and 3×3 matrices in Transform', () => {
+    expect(decodeHash('#mode=transform&m=1,0,0;0,1,0;0,0,1')?.matrix).toHaveLength(3);
+    expect(decodeHash('#mode=transform&m=1')).toBeNull();
+    expect(decodeHash('#mode=transform&m=1,0,0,0;0,1,0,0;0,0,1,0;0,0,0,1')).toBeNull();
+  });
   it('keeps the Practice mode without a matrix', () => {
     expect(encodeHash({ mode: 'practice', matrix: null })).toBe('#mode=practice');
     expect(decodeHash('#mode=practice')).toEqual({ mode: 'practice', matrix: null });

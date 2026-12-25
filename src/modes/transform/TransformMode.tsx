@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MatrixInput } from '../../components/MatrixInput';
-import { type Layers, Plane } from '../../components/Plane';
+import { Plane } from '../../components/Plane';
+import { Space } from '../../components/Space';
+import type { Layers } from '../../components/drawing';
 import { describeSpan, formatVector } from '../../components/format';
 import { eigen2x2 } from '../../math/eigen2x2';
+import { eigen3x3 } from '../../math/eigen3x3';
 import { absFrac, formatNumber, sign, toDisplayString, toExactString, toNumber } from '../../math/fraction';
-import { type Matrix, type Vector, determinant, matEq, matVec, vector } from '../../math/matrix';
+import { type Matrix, type Vector, column, determinant, fromNumbers, matEq, matVec, vector } from '../../math/matrix';
 import { rref } from '../../math/rref';
+import { joinList } from '../row-reduction/describe';
 import { InfoPanel, describeEigenspace } from './InfoPanel';
 import { interpret } from './interpret';
 import { PRESETS } from './presets';
@@ -46,16 +50,26 @@ function usePlayback(t: number, setT: (t: number) => void) {
   return [playing, setPlaying] as const;
 }
 
-function areaText(matrix: Matrix, t: number) {
+/** Area or volume of the image of the unit square or cube under A(t), and the sign of its determinant. */
+function sizeText(matrix: Matrix, t: number) {
   if (t === 1) {
     const det = determinant(matrix);
-    const s = sign(det);
-    return { area: toDisplayString(absFrac(det)), sign: s };
+    return { size: toDisplayString(absFrac(det)), detSign: sign(det) as number };
   }
-  const [[a, b], [c, d]] = matrix.map((row) => row.map(toNumber));
-  const det = (1 - t + t * a) * (1 - t + t * d) - t * t * b * c;
-  return { area: `≈ ${formatNumber(Math.abs(det), 2)}`, sign: Math.abs(det) < 1e-9 ? 0 : Math.sign(det) };
+  const m = matrix.map((row, i) => row.map((x, j) => t * toNumber(x) + (i === j ? 1 - t : 0)));
+  const minor = (i: number, j: number) => m[1][i] * m[2][j] - m[1][j] * m[2][i];
+  const det =
+    m.length === 2
+      ? m[0][0] * m[1][1] - m[0][1] * m[1][0]
+      : m[0][0] * minor(1, 2) - m[0][1] * minor(0, 2) + m[0][2] * minor(0, 1);
+  return { size: `≈ ${formatNumber(Math.abs(det), 2)}`, detSign: Math.abs(det) < 1e-9 ? 0 : Math.sign(det) };
 }
+
+type Size = 2 | 3;
+const DEFAULTS: Record<Size, Matrix> = {
+  2: fromNumbers([[2, 1], [1, 2]]),
+  3: fromNumbers([[2, -1, 0], [-1, 2, 0], [0, 0, 2]]),
+};
 
 interface Props {
   matrix: Matrix;
@@ -64,26 +78,37 @@ interface Props {
 
 export function TransformMode({ matrix, onMatrixChange }: Props) {
   const [t, setT] = useState(1);
-  const [x, setX] = useState<Vector>(() => vector(-1, 2));
+  const [xs, setXs] = useState<Record<Size, Vector>>(() => ({ 2: vector(-1, 2), 3: vector(-1, 1, 1) }));
   const [layers, setLayers] = useState<Layers>({ columnSpace: false, nullSpace: false, eigenvectors: false });
   const [playing, setPlaying] = usePlayback(t, setT);
 
+  const n = matrix.length as Size;
+  const x = xs[n];
+  const setX = (v: Vector) => setXs((all) => ({ ...all, [n]: v }));
+  // A stable reference: a new one would reset the text being typed.
+  const xMatrix = useMemo(() => x.map((v) => [v]), [x]);
+  // Going back to a size restores its last matrix.
+  const latest = useRef(DEFAULTS);
+  useEffect(() => {
+    latest.current = { ...latest.current, [n]: matrix };
+  }, [matrix, n]);
+
   const reduction = useMemo(() => rref(matrix), [matrix]);
-  const eigen = useMemo(() => eigen2x2(matrix), [matrix]);
-  const { area, sign: detSign } = areaText(matrix, t);
+  const eigen = useMemo(() => (matrix.length === 2 ? eigen2x2(matrix) : eigen3x3(matrix)), [matrix]);
+  const { size, detSign } = sizeText(matrix, t);
   const name = t === 1 ? 'A' : 'A(t)';
 
   const layerRows: { key: keyof Layers; label: string; className: string; detail: string }[] = [
-    { key: 'columnSpace', label: 'Column space', className: 'c-col', detail: describeSpan(reduction.columnSpaceBasis, 2) },
-    { key: 'nullSpace', label: 'Null space', className: 'c-null', detail: describeSpan(reduction.nullSpaceBasis, 2) },
+    { key: 'columnSpace', label: 'Column space', className: 'c-col', detail: describeSpan(reduction.columnSpaceBasis, n) },
+    { key: 'nullSpace', label: 'Null space', className: 'c-null', detail: describeSpan(reduction.nullSpaceBasis, n) },
     {
       key: 'eigenvectors',
       label: 'Eigenvectors',
       className: 'c-eigen',
       detail:
-        eigen.kind === 'complex'
+        eigen.spaces.length === 0
           ? 'no real eigenvector to draw'
-          : eigen.spaces.map(describeEigenspace).join(' and '),
+          : joinList(eigen.spaces.map(describeEigenspace)),
     },
   ];
 
@@ -91,16 +116,20 @@ export function TransformMode({ matrix, onMatrixChange }: Props) {
     <div className="transform">
       <div className="stage">
         <p className="interpretation" aria-live="polite">{interpret(matrix)}</p>
-        <Plane
-          matrix={matrix} t={t} x={x} reduction={reduction} eigen={eigen} layers={layers}
-          onMatrixChange={onMatrixChange} onXChange={setX}
-        />
+        {n === 2 ? (
+          <Plane
+            matrix={matrix} t={t} x={x} reduction={reduction} eigen={eigen} layers={layers}
+            onMatrixChange={onMatrixChange} onXChange={setX}
+          />
+        ) : (
+          <Space matrix={matrix} t={t} x={x} reduction={reduction} eigen={eigen} layers={layers} />
+        )}
         <div className="readout">
           <span><b className="c-x">x</b> = {formatVector(x)}</span>
           <span><b className="c-ax">Ax</b> = {formatVector(matVec(matrix, x))}</span>
           <span>
             <i className={`square-key${detSign < 0 ? ' negative' : ''}`} aria-hidden="true" />
-            Unit square: area {area}, det({name}) {detSign > 0 ? '> 0' : detSign < 0 ? '< 0 (flipped)' : '= 0'}
+            {n === 2 ? 'Unit square: area' : 'Unit cube: volume'} {size}, det({name}) {detSign > 0 ? '> 0' : detSign < 0 ? '< 0 (flipped)' : '= 0'}
           </span>
         </div>
         <div className="playback">
@@ -119,24 +148,43 @@ export function TransformMode({ matrix, onMatrixChange }: Props) {
           </label>
         </div>
         <p className="muted note">
-          The plane shows A(t) = (1 - t)I + tA. Points move in straight lines, so a rotation shrinks on the way.{' '}
-          {t < 1 && <strong>Set t to 1 to drag Ae₁ and Ae₂.</strong>}
+          The {n === 2 ? 'plane' : 'view'} shows A(t) = (1 - t)I + tA. Points move in straight lines, so a rotation shrinks on the way.{' '}
+          {n === 3 && 'Drag the view to rotate it.'}
+          {n === 2 && t < 1 && <strong>Set t to 1 to drag Ae₁ and Ae₂.</strong>}
         </p>
       </div>
 
       <div className="side">
         <section aria-labelledby="matrix-title">
           <h2 id="matrix-title">Matrix A</h2>
+          <div className="size-switch" role="group" aria-label="Size of A">
+            {([2, 3] as const).map((size) => (
+              <button
+                key={size} type="button" aria-pressed={size === n}
+                onClick={() => size !== n && onMatrixChange(latest.current[size])}
+              >
+                {size}×{size}
+              </button>
+            ))}
+          </div>
           <MatrixInput
             matrix={matrix} onChange={onMatrixChange} format={toExactString}
-            columnClass={(j) => (j === 0 ? 'c-e1' : 'c-e2')}
-            errorHint="The plane still shows the last valid matrix."
+            columnClass={(j) => `c-e${j + 1}`}
+            errorHint="The drawing still shows the last valid matrix."
           />
           <p className="muted">
-            Column 1 is <b className="c-e1">Ae₁</b>, column 2 is <b className="c-e2">Ae₂</b>. You can also drag them on the plane.
+            {n === 2 ? (
+              <>
+                Column 1 is <b className="c-e1">Ae₁</b>, column 2 is <b className="c-e2">Ae₂</b>. You can also drag them on the plane.
+              </>
+            ) : (
+              <>
+                The columns are <b className="c-e1">Ae₁</b>, <b className="c-e2">Ae₂</b> and <b className="c-e3">Ae₃</b>.
+              </>
+            )}
           </p>
           <div className="presets" role="group" aria-label="Presets">
-            {PRESETS.map((p) => (
+            {PRESETS.filter((p) => p.matrix.length === n).map((p) => (
               <button
                 key={p.name} type="button" aria-pressed={matEq(p.matrix, matrix)}
                 onClick={() => onMatrixChange(p.matrix.map((row) => [...row]))}
@@ -146,6 +194,16 @@ export function TransformMode({ matrix, onMatrixChange }: Props) {
             ))}
           </div>
         </section>
+
+        {n === 3 && (
+          <section aria-labelledby="vector-title">
+            <h2 id="vector-title">Vector x</h2>
+            <MatrixInput
+              matrix={xMatrix} onChange={(m) => setX(column(m, 0))} format={toExactString}
+              label="Entries of vector x" errorHint="The drawing still shows the last valid vector."
+            />
+          </section>
+        )}
 
         <section aria-labelledby="layers-title">
           <h2 id="layers-title">Layers</h2>

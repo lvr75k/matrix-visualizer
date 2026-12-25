@@ -1,5 +1,5 @@
 import { type Fraction, ONE, ZERO, absFrac, div, isOne, isZero, mul, neg, sign, sub, toFractionString } from './fraction';
-import { type Matrix, type Vector, column } from './matrix';
+import { type Matrix, type Vector, column, identity } from './matrix';
 
 export interface Pivot {
   row: number;
@@ -122,6 +122,14 @@ export function rref(original: Matrix): RrefResult {
     columnSpaceBasis: pivotCols.map((j) => column(original, j)),
     nullSpaceBasis,
   };
+}
+
+/** Inverse of a square matrix, or null when it is singular: reduces [A | I] to [I | A⁻¹]. */
+export function inverse(m: Matrix): Matrix | null {
+  const n = m.length;
+  if (rank(m) < n) return null;
+  const id = identity(n);
+  return rref(m.map((row, i) => [...row, ...id[i]])).rref.map((row) => row.slice(n));
 }
 
 export const rank = (m: Matrix): number => rref(m).rank;

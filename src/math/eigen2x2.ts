@@ -1,36 +1,17 @@
+import type { Eigen, Eigenspace } from './eigen';
 import { type Fraction, add, div, exactSqrt, frac, isZero, mul, sign, sub, toNumber } from './fraction';
-import { type Matrix, type Vector, determinant, primitive } from './matrix';
+import { type Matrix, determinant, primitive } from './matrix';
 import { rref } from './rref';
 
-export interface Eigenspace {
-  /** Exact eigenvalue, or null when it is irrational. */
-  exact: Fraction | null;
-  value: number;
-  /** 1 or 2. */
-  algebraicMultiplicity: number;
-  /** Basis of the eigenspace, in floating point. Its length is the geometric multiplicity. */
-  basis: [number, number][];
-  /** Exact basis with coprime integer entries, when the eigenvalue is rational. */
-  exactBasis: Vector[] | null;
-}
-
-export type Eigen =
-  | { kind: 'real'; spaces: Eigenspace[] }
-  /** Conjugate pair re ± im·i, with im > 0. */
-  | { kind: 'complex'; re: Fraction; im: number; imExact: Fraction | null };
-
-function rationalSpace(m: Matrix, value: Fraction, algebraicMultiplicity: number): Eigenspace {
-  const [[a, b], [c, d]] = m;
-  const { nullSpaceBasis } = rref([
-    [sub(a, value), b],
-    [c, sub(d, value)],
-  ]);
+/** Eigenspace of a rational eigenvalue, for a square matrix of any size. */
+export function rationalSpace(m: Matrix, value: Fraction, algebraicMultiplicity: number): Eigenspace {
+  const { nullSpaceBasis } = rref(m.map((row, i) => row.map((x, j) => (i === j ? sub(x, value) : x))));
   const exactBasis = nullSpaceBasis.map(primitive);
   return {
     exact: value,
     value: toNumber(value),
     algebraicMultiplicity,
-    basis: exactBasis.map((v) => [toNumber(v[0]), toNumber(v[1])]),
+    basis: exactBasis.map((v) => v.map(toNumber)),
     exactBasis,
   };
 }
@@ -45,15 +26,18 @@ export function eigen2x2(m: Matrix): Eigen {
 
   if (sign(q) < 0) {
     const minusQ = sub(frac(0), q);
-    return { kind: 'complex', re: half, im: Math.sqrt(toNumber(minusQ)), imExact: exactSqrt(minusQ) };
+    return {
+      spaces: [],
+      complex: { re: toNumber(half), im: Math.sqrt(toNumber(minusQ)), reExact: half, imExact: exactSqrt(minusQ) },
+    };
   }
-  if (isZero(q)) return { kind: 'real', spaces: [rationalSpace(m, half, 2)] };
+  if (isZero(q)) return { spaces: [rationalSpace(m, half, 2)], complex: null };
 
   const root = exactSqrt(q);
   if (root) {
     return {
-      kind: 'real',
       spaces: [rationalSpace(m, add(half, root), 1), rationalSpace(m, sub(half, root), 1)],
+      complex: null,
     };
   }
 
@@ -63,7 +47,7 @@ export function eigen2x2(m: Matrix): Eigen {
   const h = toNumber(half);
   const r = Math.sqrt(toNumber(q));
   return {
-    kind: 'real',
+    complex: null,
     spaces: [h + r, h - r].map((value, i) => {
       // (b, λ - a), with λ - a computed from (d - a)/2 ± r to limit cancellation.
       const halfGap = (toNumber(m[1][1]) - a) / 2;
